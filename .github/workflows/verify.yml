@@ -1,0 +1,53 @@
+name: Verify
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+
+jobs:
+  census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - name: Check release files
+        run: sha256sum --strict -c SHA256SUMS
+      - name: Run census tests and Gate 0
+        run: |
+          python3 verify.py
+          python3 verify.py --self-test
+          cd research/packets/700_camp63_compute
+          python3 verify.py --self-test
+          python3 verify.py --write-constants "$RUNNER_TEMP/constants.json"
+          diff -u constants.json "$RUNNER_TEMP/constants.json"
+      - name: Recompute both census hashes
+        run: |
+          for engine in a b; do
+            g++ -O3 -march=native -pthread -std=c++20 "src/engine_$engine.cpp" -o "$RUNNER_TEMP/$engine"
+            "$RUNNER_TEMP/$engine" 10000000 | tee "$RUNNER_TEMP/$engine.out"
+            grep -w 'HASH=e2f2527c5ab5d5d6' "$RUNNER_TEMP/$engine.out"
+          done
+        shell: bash
+
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      LEAN_NUM_THREADS: "2"
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: leanprover/lean-action@841eaf6e2f0625d0822542fb7d8c2ebde453927c # v1.8.0
+        with:
+          lake-package-directory: lean/erdos700
+          auto-config: "false"
+          build: "false"
+          use-github-cache: "false"
+          use-mathlib-cache: "false"
+      - name: Fetch pinned Mathlib dependencies
+        working-directory: lean/erdos700
+        run: lake exe cache get $(awk '/^import Mathlib[.]/ {print $2}' *.lean | sort -u)
+      - name: Build, replay and audit theorems
+        run: ./verify_lean.sh

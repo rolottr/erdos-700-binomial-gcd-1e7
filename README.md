@@ -1,19 +1,32 @@
-# Erdős Problem #700: Dual-Verified Exact Census of $f(n) = \min_{1 < k \le n/2}\gcd\!\left(n, \binom{n}{k}\right)$ through $N = 10{,}000{,}000$
+# Erdős #700 · Binomial GCDs through $10^7$ and Lean reductions for part (iii)
 
-**Status of Erdős Problem #700:** Open (Questions 1 & 3 remain open; Question 2 was proved affirmatively by Adam Tresmontant, `erdosproblemaday.com/submission/yzwb6a`). This repository establishes a **partial (finite-range) dual-verified computational result** extending the exact census of OEIS `A402267` and `A402268` by **100x** from $10^5$ to $10^7$ across all $9{,}335{,}420$ composite integers $n \le 10{,}000{,}000$.
+**Erdős #700(iii) remains open.** The two census programs produce matching totals and hashes over all $9{,}335{,}420$ composite inputs through $10^7$. Version 0.2.0 adds [four Lean modules](lean/erdos700/README.md) with 35 audited declarations and [five arithmetic checks](research/packets/700_camp63_compute/report.md). The reductions leave a simultaneous digit condition unresolved.
 
-## Problem Statement
+Author of the additions and formalization — Nicolas Fernando Martini (<nmartini.dev@gmail.com>).
+
+## The three questions
 
 For composite integers $n$, define
 
 $$f(n) := \min_{1 < k \le n/2} \gcd\!\left(n, \binom{n}{k}\right).$$
 
-Erdős and Szekeres (1978) asked:
-1. Characterize those composite $n$ with $f(n) = n / Q(n)$, where $Q(n) = \max\{p^a : p^a \parallel n\}$ is the largest prime power dividing $n$ (OEIS `A402267`; the `erdosproblems.com/700` reading also tracks $f(n) = n / P(n)$ with $P(n)$ the largest prime dividing $n$).
-2. Are there infinitely many composite $n$ with $f(n) > \sqrt{n}$ (OEIS `A402268`)? *(Settled affirmatively by Tresmontant, Nov 2026.)*
-3. Does $f(n) \ll_A n / (\log n)^A$ hold for every $A > 0$?
+[Erdős and Szekeres, *Some number theoretic problems on binomial coefficients* (1978), pp. 98–99](https://combinatorica.hu/~p_erdos/1978-46.pdf) asked three questions.
 
-## Main Result
+1. When does $f(n)=n/Q(n)$, where $Q(n)$ is the largest prime power dividing $n$? [The problem page](https://www.erdosproblems.com/700) uses the largest prime factor $P(n)$ instead. The census tracks both. For example, $f(12)=3=12/Q(12)$, whereas $12/P(12)=4$.
+2. Are there infinitely many composite $n$ with $f(n)>\sqrt n$? **Yes.** [The accepted argument by GPT 5.6 Sol Pro prompted by Liam Price](https://www.erdosproblems.com/forum/thread/700/proof-claims#proof-claim-157) uses products of three primes. [Adam Tresmontant](https://erdosproblemaday.com/day/700-tresmontant-elementary-proof-of-b-checked) gave an independent elementary proof.
+3. For each real $A>0$, is there a constant $C_A>0$ such that **every** composite $n$ satisfies $f(n)\le C_A n/(\log n)^A$? The 1978 paper gives $f(n)\le (1+o(1))n/\log n$. The [Erdős Ledger](https://erdosledger.com/problems/700#part-iii) and [Formal Conjectures](https://github.com/google-deepmind/formal-conjectures/blob/d165ac8806a93fb51b14c9c5fd5db03b3d1874f2/FormalConjectures/ErdosProblems/700.lean) list the general question as open (checked 30 December 2026).
+
+## What the Lean proofs establish
+
+Write $s(n,k)=n/\gcd(n,\binom nk)$. For a positive integer $j$, put $B=(\log n)^j$. The theorem `Erdos700.sharp_reduction` makes part (iii) equivalent to finding, for every fixed $j$ and all sufficiently large composite $n$ with $Q(n)<B$, a divisor $B\le d<B^2$ of $n$ and an index $k=dt\le n/2$ with $d\mid s(n,k)$. Require $d/p<B$ for every prime $p\mid d$ and $t\ge1$.
+
+The alternative `Erdos700.disproof_iff` requires a fixed $j$ and arbitrarily large such $n$ where **every** candidate $d$ fails at **every** permissible multiplier $t$. Weighted Chinese remainder bounds restrict how long prescribed low digits can persist across several primes. The [Lean guide](lean/erdos700/README.md) states the digit test and the gap that remains.
+
+[Onishi](https://github.com/yoshiyoyoyo44/erdos700) already gives digit criteria for both equalities in part (i). [The Davis project](https://github.com/1337isnot1337/solved-conjectures/tree/main/results/erdos-700-binomial-gcd) reports an exceptional-set estimate, divisor-deletion results and digit restrictions for part (iii). Exceptional-set bounds and finite tests allow individual exceptions.
+
+Open Math Agents already gives [a reduction using the largest prime power](https://github.com/lefttosolve2/open-math-agents/blob/bd70d19dbc3f920bd4317d0ac5e70b7efec2bb99/reductions/Erdos700.erdos_700.parts.iii.R1.lean) and [a sufficient digit test for nonsquarefree inputs](https://github.com/lefttosolve2/open-math-agents/blob/bd70d19dbc3f920bd4317d0ac5e70b7efec2bb99/reductions/Erdos700.erdos_700.parts.iii.R1.H2.R2.lean) that permits partial prime powers and a free multiplier. Its [integer-exponent reduction](https://github.com/lefttosolve2/open-math-agents/blob/bd70d19dbc3f920bd4317d0ac5e70b7efec2bb99/reductions/Erdos700.erdos_700.parts.iii.R2.lean) uses binary logarithms. Here the exact carry inequalities characterize success and failure for every candidate divisor and multiplier. We make no priority claim for the digit method.
+
+## Census through $10^7$
 
 We compute exact $f(n)$ for every composite integer $4 \le n \le 10{,}000{,}000$, reproducing Hassane Bakkaoui's OEIS `A402267` (`594, 5493, 50841`) and `A402268` (`48, 420, 3190`) counts at $10^3, 10^4, 10^5$ and extending both sequences **100x** to $10^7$ (alongside the $P(n)$ reading, exact $\sum f(n)$, and extremal ratios):
 
@@ -25,19 +38,34 @@ We compute exact $f(n)$ for every composite integer $4 \le n \le 10{,}000{,}000$
 | **$10^6$** | **$921{,}501$** | **$481{,}268$** | **$475{,}416$** | **$21{,}806$** | **$94{,}982{,}694$** | **$14{,}053$ ($744{,}809$)** | **$16.837774$ ($626{,}275$)** | **$5.014001$ ($172{,}550$)** |
 | **$10^7$** | **$9{,}335{,}420$** | **$4{,}612{,}695$** | **$4{,}589{,}754$** | **$157{,}823$** | **$2{,}230{,}341{,}181$** | **$92{,}825$ ($9{,}375{,}325$)** | **$30.315993$ ($9{,}375{,}325$)** | **$5.014001$ ($172{,}550$)** |
 
-Note the striking behavior of Question 3 up to $10^7$: the maximum of $f(n)(\log n)^2 / n$ across all $9.335 \times 10^6$ composites is attained early at $n = 172{,}550 = 2 \cdot 5^2 \cdot 7 \cdot 17 \cdot 29$ ($f(172{,}550) = 172{,}550 / 29 = 5{,}950$), and is never surpassed through $10^7$. Meanwhile $\max f(n)$ and $\max f(n)/\sqrt{n}$ through $10^7$ occur at $n = 9{,}375{,}325 = 5^2 \cdot 47 \cdot 79 \cdot 101$ ($f(n) = n/101 = 92{,}825$).
+For part (iii), the maximum of $f(n)(\log n)^2 / n$ across all $9.335 \times 10^6$ composites is attained early at $n = 172{,}550 = 2 \cdot 5^2 \cdot 7 \cdot 17 \cdot 29$ ($f(172{,}550) = 172{,}550 / 29 = 5{,}950$), and is never surpassed through $10^7$. Meanwhile $\max f(n)$ and $\max f(n)/\sqrt{n}$ through $10^7$ occur at $n = 9{,}375{,}325 = 5^2 \cdot 47 \cdot 79 \cdot 101$ ($f(n) = n/101 = 92{,}825$).
 
 ## Exact Reduction & Dual-Engine Verification
 
-From the identity $k \binom{n}{k} = n \binom{n-1}{k-1}$, if $g = \gcd(n, \binom{n}{k})$ then $(n/g) \mid k$. Thus to test whether $f(n) < U$ (starting from $U = n / Q(n)$, attained at $k = Q(n)$), it suffices to inspect divisors $g \mid n$ with $2 \le g < U$ in ascending order and test only multiples $k = t \cdot (n/g)$ for $1 \le t \le \lfloor g/2 \rfloor$.
+From the identity $k \binom{n}{k} = n \binom{n-1}{k-1}$, if $g = \gcd(n, \binom{n}{k})$ then $(n/g) \mid k$. For a pure prime power $n=p^a$ with $a\ge 2$, use $f(n)=p$ and $k=p^{a-1}$, since $Q(n)=n$ is outside the index range. For other composite inputs, to test whether $f(n) < U$ (starting from $U = n / Q(n)$, attained at $k = Q(n)$), it suffices to inspect divisors $g \mid n$ with $2 \le g < U$ in ascending order and test only multiples $k = t \cdot (n/g)$ for $1 \le t \le \lfloor g/2 \rfloor$.
 
 Two completely independent C++20 implementations were executed through $N = 10{,}000{,}000$:
 - **Engine A (`src/engine_a.cpp`)**: SPF sieve + Legendre/Kummer digit-sum formula $v_p(\binom{n}{k}) = (s_p(k) + s_p(n-k) - s_p(n))/(p-1)$ with `popcount` for $p=2$ (23.830s on 2 cores).
 - **Engine B (`src/engine_b.cpp`)**: Independent LPF sieve + explicit base-$p$ carry-propagation Kummer loop, with no semiprime shortcut (119.532s on 2 cores).
 
-Both engines agree bit-for-bit across all $9{,}335{,}420$ composite integers: identical counts, identical $\sum f(n) = 2{,}230{,}341{,}181$, and identical block-ordered FNV-64 hash `e2f2527c5ab5d5d6`.
+Both engines report the same counts, the same $\sum f(n) = 2{,}230{,}341{,}181$, and the same block-ordered FNV-64 hash `e2f2527c5ab5d5d6`.
 
 ## Reproduction
+
+From the repository root, use Python 3.10 or later, a C++20 compiler and [Elan](https://github.com/leanprover/elan). The checksum list covers every tracked file except itself. The self-tests deliberately print violations and must finish with `CONTROL_OK`.
+
+```bash
+sha256sum --strict -c SHA256SUMS
+packet=research/packets/700_camp63_compute
+python3 "$packet/verify.py"
+python3 "$packet/verify.py" --self-test
+
+# Download only the Mathlib imports and their dependencies on a fresh checkout.
+(cd lean/erdos700 && lake exe cache get $(awk '/^import Mathlib[.]/ {print $2}' *.lean | sort -u))
+./verify_lean.sh
+```
+
+The Python census verifier checks small inputs and selected witnesses. Run both engines to reproduce the full range.
 
 ```bash
 # Fast stdlib-only deterministic verifier (< 2 seconds)
